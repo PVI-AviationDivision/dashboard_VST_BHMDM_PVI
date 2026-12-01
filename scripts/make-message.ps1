@@ -42,10 +42,10 @@ $tG = $GList.Count; $tH = $CList.Count
 $phiG = 0; foreach ($og in $GList) { $phiG += [double]$og.phi }
 $phiH = 0; foreach ($cx in $CList) { if ($origBy.ContainsKey($cx.goc)) { $phiH += [double]$origBy[$cx.goc].phi } else { $phiH += [double]$cx.phi } }
 $mm = $month.Split('-'); $monthLabel = $mm[1] + '/' + $mm[0]
-# iPhone Duo: cùng Mã SP, nhận diện bằng phí (700.000 đ = iPhone thường)
-$duoG = @($GList | Where-Object { [double]$_.phi -gt 700000 })
+# iPhone Duo: cùng Mã SP, nhận diện bằng phí Duo + giá máy từ 64 tr (iPhone thường cao nhất 63,49 tr)
+$duoG = @($GList | Where-Object { [double]$_.phi -gt 700000 -and ([double]$_.stbh -ge 64000000 -or [double]$_.stbh -eq 0) })
 $duoGocs = @{}; foreach ($og in $duoG) { $duoGocs[$og.goc] = 1 }
-$duoH = @($CList | Where-Object { $duoGocs.ContainsKey($_.goc) -or [double]$_.phi -gt 700000 })
+$duoH = @($CList | Where-Object { $duoGocs.ContainsKey($_.goc) })
 
 $msg = (@(
   "📊 BÁO CÁO BH MỘT ĐỔI MỘT – VIETTEL STORE",

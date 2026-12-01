@@ -335,6 +335,7 @@ tfoot td{font-weight:700;border-top:1px solid var(--line)}
     <div class="card panel" id="prodCard" style="margin-top:16px" hidden>
       <div class="panel-h"><div><h2>Theo dòng máy</h2><p>iPhone thường (phí 700.000 đ) và iPhone Duo (phí cố định theo dung lượng) trong kỳ</p></div></div>
       <div class="tbl-wrap"><table id="tblProd" class="rsp"></table></div>
+      <div id="prodOdd"></div>
     </div>
     <div class="grid row2">
       <div class="card panel">
@@ -495,7 +496,12 @@ G0.forEach(g=>{g.cancel=cancelBy.get(g.goc)||null;});
 /* product line: same Ma SP 020413; iPhone Duo is identified by its fixed fee (700.000 d = regular iPhone) */
 const DUO_FEE={2200000:'256GB',2420000:'512GB',2860000:'1TB',3410000:'2TB'};
 const duoVerByPrice=v=>v<65e6?'256GB':v<71.5e6?'512GB':v<85e6?'1TB':'2TB';
-G0.forEach(g=>{g.duo=(g.phi||0)>700000;g.ver=g.duo?(DUO_FEE[Math.round(g.phi)]||duoVerByPrice(g.stbh)):'';});
+const DUO_MIN=64e6; /* giá iPhone Duo thấp nhất 64,99 tr; iPhone thường cao nhất 63,49 tr */
+G0.forEach(g=>{const f=Math.round(g.phi||0),duoFee=f>700000;
+  g.duo=duoFee&&(!g.stbh||g.stbh>=DUO_MIN);
+  g.ver=g.duo?(g.stbh?duoVerByPrice(g.stbh):DUO_FEE[f]||''):'';
+  const exp=g.duo?+Object.keys(DUO_FEE).find(k=>DUO_FEE[k]===g.ver):700000;
+  g.feeOdd=!!f&&f!==exp?exp:0;});
 cancels0.forEach(c=>{c.duo=c.orig?c.orig.duo:(c.phi||0)>700000;});
 const HAS_DUO=G0.some(g=>g.duo);
 let G=G0, cancels=cancels0;
@@ -1109,6 +1115,8 @@ function renderProducts(){
   ['256GB','512GB','1TB','2TB'].forEach(v=>{const g=duo[0].filter(r=>r.ver===v),c=duo[1].filter(x=>x.orig&&x.orig.ver===v);if(g.length||c.length)h+=row(`<span class="muted" style="padding-left:16px">↳ Duo ${v} · phí ${fmt(+Object.keys(DUO_FEE).find(k=>DUO_FEE[k]===v))} đ</span>`,g,c,'sub');});
   h+='</tbody><tfoot>'+row('Tổng',gIn,cIn)+'</tfoot>';
   $('tblProd').innerHTML=h;
+  const odd=gIn.filter(r=>r.feeOdd);
+  $('prodOdd').innerHTML=odd.length?`<div class="subh" style="margin-top:14px"><span class="badge warn">Cần kiểm tra</span> ${odd.length} đơn thu phí không khớp dòng máy</div><p class="muted" style="margin:0 0 6px">Phân loại theo giá máy (iPhone Duo từ 64,99 tr), không theo phí. Các đơn dưới đây được tính là iPhone thường nhưng thu phí Duo, hoặc ngược lại.</p><div class="tbl-wrap"><table><thead><tr><th>Số đơn</th><th>Ngày</th><th class="r">Giá máy</th><th class="r">Phí đã thu</th><th class="r">Phí đúng</th><th>Tình trạng</th></tr></thead><tbody>${odd.map(r=>`<tr><td class="mono">${esc(r.don)}</td><td>${ddmmyyyy(r.ngay)}</td><td class="r num">${fmt(r.stbh)}</td><td class="r num">${fmt(r.phi)}</td><td class="r num">${fmt(r.feeOdd)}</td><td>${r.cancel?'Đã hủy':'Hiệu lực'}</td></tr>`).join('')}</tbody></table></div>`:'';
 }
 
 /* ============ main ============ */

@@ -2,7 +2,7 @@
 #  Tạo tin nhắn báo cáo ngắn từ data.js và copy vào clipboard (dán Zalo)
 #  File lưu UTF-8 có BOM để Windows PowerShell 5.1 đọc đúng tiếng Việt.
 # ------------------------------------------------------------------
-param([string]$Root = (Split-Path -Parent $PSScriptRoot))
+param([string]$Root = (Split-Path -Parent $PSScriptRoot), [switch]$Auto)
 $ErrorActionPreference = 'Stop'
 
 $Link = 'https://pvi-aviationdivision.github.io/dashboard_VST_BHMDM_PVI/'
@@ -59,6 +59,10 @@ $msg = (@(
   "",
   "👉 Xem chi tiết: $Link"
 ) | Where-Object { $null -ne $_ }) -join "`r`n"
+
+# Ghi tin nhắn ra file để TuDong\tu_dong.py gửi email (không đẩy lên GitHub)
+[IO.File]::WriteAllText((Join-Path $Root 'tin_nhan.txt'), $msg, (New-Object Text.UTF8Encoding($false)))
+if ($Auto) { Write-Host $msg; Write-Host '  Đã ghi tin_nhan.txt'; return }
 
 Write-Host ""
 Write-Host "  ---------------- TIN NHẮN ----------------"

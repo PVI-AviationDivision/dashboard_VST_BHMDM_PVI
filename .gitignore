@@ -4,3 +4,7 @@
 ~$*
 BaoCao/_tonghop.csv
 BaoCao/DaNap/
+# Mat khau trang tin nhan - KHONG day len GitHub
+matkhau.txt
+tin_nhan.txt
+__pycache__/

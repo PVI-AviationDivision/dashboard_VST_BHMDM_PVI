@@ -231,7 +231,7 @@ tfoot td{font-weight:700;border-top:1px solid var(--line)}
 .btn.primary{justify-content:center;background:var(--navy);color:#fff;border-color:var(--navy);height:42px}
 .share{position:fixed;left:-10000px;top:0;width:720px;background:#fff;color:#0F1B2D;font-family:"Be Vietnam Pro",system-ui,sans-serif}
 @media print{
-  .secbar,.filters,.tools,.pager,#themeBtn,.share,.pvbar,.todo a{display:none!important}
+  .secbar,.filters,.tools,.pager,#themeBtn,.share,.pvbar{display:none!important}
   .brief{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{background:#fff}
   .card{box-shadow:none;break-inside:avoid}
@@ -309,15 +309,6 @@ tfoot td{font-weight:700;border-top:1px solid var(--line)}
 .brief .slot.is-ph::before{display:none}
 @media (max-width:860px){.brief.has-pic{grid-template-columns:1fr}.brief .slot{min-height:0;aspect-ratio:16/10;order:-1}.brief .ph{inset:16px 16px 0}.brief-t{padding:20px 18px}.brief .say{font-size:22px}.brief dl{gap:12px 24px}}
 /* ---------- can xu ly ---------- */
-.todo{margin:0 0 18px;padding:6px 0}
-.todo-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:12px 20px 8px}
-.todo-h h2{margin:0;font-size:15.5px;font-weight:700}.todo-h span{font-size:12.5px;color:var(--ink-3)}
-.todo ul{list-style:none;margin:0;padding:0}
-.todo li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:12px;align-items:start;padding:11px 20px;border-top:1px solid var(--grid)}
-.todo li svg{margin-top:2px}.todo .bad svg{color:var(--s-cancel)}.todo .warn svg{color:var(--warn)}.todo .info svg{color:var(--s-issue)}
-.todo li b{font-weight:600}.todo li p{margin:1px 0 0;font-size:12.5px;color:var(--ink-3);max-width:90ch}
-.todo a{font-size:13px;font-weight:600;color:var(--s-issue);text-decoration:none;white-space:nowrap;padding:3px 0}.todo a:hover{text-decoration:underline;text-underline-offset:3px}
-@media (max-width:640px){.todo li{grid-template-columns:20px minmax(0,1fr);padding:11px 16px}.todo li a{grid-column:2}.todo-h{padding:12px 16px 8px}}
 /* ---------- thanh loc ---------- */
 .filters{margin:0 0 4px}
 @media (max-width:640px){.filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 4px;padding:2px 16px}.filters::-webkit-scrollbar{display:none}.filters>*{flex:none}}
@@ -432,7 +423,6 @@ tfoot td{font-weight:700;border-top:1px solid var(--line)}
     </div>
     <div class="slot" data-slot="hero" hidden></div>
   </header>
-  <section class="card todo" id="todo" aria-label="Việc cần xử lý" hidden></section>
 
     <div class="filters" aria-label="Bộ lọc kỳ báo cáo">
       <div class="seg" id="presets">
@@ -736,8 +726,6 @@ function renderHero(){
 }
 
 
-/* Mo ?noibo=1 mot lan de hien muc "Can xu ly" tren may do; ?noibo=0 de tat. Day la an, khong phai khoa. */
-const INTERNAL=(()=>{const q=new URLSearchParams(location.search).get('noibo');try{if(q==='1')localStorage.setItem('mdm-noibo','1');if(q==='0')localStorage.removeItem('mdm-noibo');return !!window.MDM_PREVIEW||q==='1'||(q!=='0'&&localStorage.getItem('mdm-noibo')==='1');}catch(e){return !!window.MDM_PREVIEW||q==='1';}})();
 /* ============ ban tin dau trang + viec can xu ly ============ */
 const ymOf=(y,m)=>{const d=new Date(y,m,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');};
 function monthFacts(){
@@ -762,30 +750,6 @@ function renderBrief(){
     ${F.proj!=null?`<div title="Đơn thực tế đã có + bình quân 14 ngày gần nhất × số ngày còn lại"><dt>Ước cả tháng ${F.m+1}</dt><dd class="num">≈ ${fmt(F.proj)} đơn${F.full?`<small>tháng ${pmN}: ${fmt(F.full.net)}</small>`:''}</dd></div>`:''}
     <div><dt>Nhịp bán 14 ngày gần nhất</dt><dd class="num">${F.rate.toLocaleString('vi-VN',{maximumFractionDigits:1})}<small>đơn/ngày</small></dd></div>
     <div><dt>Phí BH tháng ${F.m+1}</dt><dd class="num">${money(F.cur.phiNet)} đ<small>gồm VAT</small></dd></div></dl>`;
-  renderTodo(F);
-}
-const IC={bad:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17v.01"/></svg>',
- info:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg>'};IC.warn=IC.bad;
-function vstNext(){ // thang da ket thuc nhung chua co file VST
-  if(!vMax)return null;const d=toD(vMax),n=ymOf(d.getFullYear(),d.getMonth()+1),t=today.slice(0,7);return n<t?n:null;
-}
-function renderTodo(F){
-  const L=[];const add=(k,t,p,h,a)=>L.push({k,t,p,h,a});
-  const lag=Math.round((toD(today)-toD(maxDate))/DAY);
-  if(lag>1)add('bad',`Số liệu chậm ${lag-1} ngày`,`Mới nhất là ngày ${ddmmyyyy(maxDate)}. Kiểm tra file bhkh trên Google Drive và dung lượng ổ đĩa máy cập nhật.`,'','');
-  if(F.same&&F.same.net>=20&&F.cur.net/F.same.net<.85){
-    let ex='';const mv=storeMoves();if(mv&&mv.down.length&&S.seg==='all')ex=` Theo báo cáo VST, từ tháng ${+mv.A.slice(5)} sang tháng ${+mv.B.slice(5)} giảm mạnh nhất là ${mv.down.slice(0,3).map(x=>`${esc(x.c)} (${x.a} còn ${x.b})`).join(', ')}.`;
-    add('bad',`Doanh số tháng ${F.m+1} thấp hơn cùng kỳ tháng ${+F.pm.slice(5)}: ${fmt(F.cur.net)} so với ${fmt(F.same.net)} đơn`,`Nhịp bán đang ở ${F.rate.toLocaleString('vi-VN',{maximumFractionDigits:1})} đơn/ngày.${ex}`,VR0.length?'#kenh-ban':'','Xem cửa hàng');}
-  const odd=G0.filter(r=>r.feeOdd&&!r.cancel&&!r.fixed);
-  if(odd.length){const w=odd.filter(r=>FEE_FIX[r.goc]);add('warn',`${fmt(odd.length)} đơn thu phí chưa đúng dòng máy`,odd.slice(0,3).map(r=>`${esc(r.goc.split('/').pop())}: đang ghi ${fmt(r.phi)} đ, phí đúng ${fmt(r.feeOdd)} đ${FEE_FIX[r.goc]?' (chờ SĐBS sửa phí vào báo cáo)':''}`).join(' · '),'#prodCard','Xem đơn');}
-  const un=adjs0.filter(a=>!a.ok);
-  if(un.length)add('warn',`${fmt(un.length)} SĐBS có phí khác đơn gốc, chưa tính là hủy`,un.slice(0,4).map(a=>`${esc(a.goc.split('/').pop())} (${fmt(a.phi)} đ)`).join(' · ')+'. Cần xác nhận đây là sửa phí hay hủy.','#danh-sach','Xem danh sách');
-  const K=recon(vMin,vMax);
-  if(K&&K.gap)add('warn',`VST và BH PVI lệch ${fmt(Math.abs(K.gap))} đơn thực tế`,`${ddmmyyyy(K.f)} – ${ddmmyyyy(K.t)}: VST ${fmt(K.vL)}, BH PVI ${fmt(K.pNet)}. Nên chốt trước khi nghiệm thu.`,'#doi-soat','Xem đối soát');
-  if(K&&K.err)add('warn',`${fmt(K.err)} hồ sơ lỗi API, chưa thấy cấp đơn`,'Cần VST kiểm tra và xác nhận đã tạo lại hồ sơ hay chưa.','#doi-soat','Xem hồ sơ');
-  const vn=vstNext();if(vn)add('info',`Chưa có báo cáo VST tháng ${+vn.slice(5)}`,'Phần kênh bán và đối soát đang dừng ở '+ddmmyyyy(vMax)+'.','','');
-  const el=$('todo');el.hidden=!L.length||!INTERNAL;
-  el.innerHTML=`<div class="todo-h"><h2>Cần xử lý</h2><span>${L.length} mục, tự cập nhật theo số liệu</span></div><ul>`+L.map(x=>`<li class="${x.k}">${IC[x.k]}<div><b>${x.t}</b><p>${x.p}</p></div>${x.h?`<a href="${x.h}">${x.a}</a>`:''}</li>`).join('')+'</ul>';
 }
 function recon(a,b){
   if(!VR0.length)return null;const f=a>minDate?a:minDate,t=b<maxDate?b:maxDate;if(f>t)return null;

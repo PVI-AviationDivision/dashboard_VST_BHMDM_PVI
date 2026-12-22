@@ -33,7 +33,7 @@ $adjBy = @{}
 foreach ($h in @($rows | Where-Object { $_.loai -eq 'H' } | Sort-Object ngay, don)) {
   $o = $origBy[$h.goc]; $p = [math]::Abs([double]$h.phi)
   if ($o -and $FeeFix.ContainsKey($h.goc) -and -not $adjBy.ContainsKey($h.goc)) { $adjBy[$h.goc] = $FeeFix[$h.goc] - [double]$o.phi; continue }
-  if ($o -and -not $FeeFix.ContainsKey($h.goc) -and $p -ne 0 -and $p -ne [double]$o.phi) { continue }
+  if ($o -and -not $FeeFix.ContainsKey($h.goc) -and $p -ne 0 -and $p -ne [double]$o.phi) { Write-Host "[CANH BAO] SĐBS $($h.don) có phí $(N $p) đ khác phí đơn gốc $(N $o.phi) đ: chưa tính là hủy, cần xác nhận là sửa phí hay hủy."; continue }
   if (-not $cancelBy.ContainsKey($h.goc)) { $cancelBy[$h.goc] = $h }
 }
 $CList = @($cancelBy.Values)

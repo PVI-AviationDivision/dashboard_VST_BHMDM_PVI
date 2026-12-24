@@ -231,6 +231,7 @@ tfoot td{font-weight:700;border-top:1px solid var(--line)}
 .btn.primary{justify-content:center;background:var(--navy);color:#fff;border-color:var(--navy);height:42px}
 .share{position:fixed;left:-10000px;top:0;width:720px;background:#fff;color:#0F1B2D;font-family:"Be Vietnam Pro",system-ui,sans-serif}
 @media print{
+  .dfix .ax{display:none!important}.dscroll{overflow:visible!important}.dscroll svg{width:100%!important}
   .secbar,.filters,.tools,.pager,#themeBtn,.share,.pvbar{display:none!important}
   .brief{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{background:#fff}
@@ -379,6 +380,10 @@ tfoot td{font-weight:700;border-top:1px solid var(--line)}
   #tblList td:nth-child(5){grid-column:2;grid-row:2;text-align:right!important;font-size:12.5px}
 }
 .pvbar{background:#FFF3DF;color:#5B3A00;font-size:13px;text-align:center;padding:8px 16px}
+.dfix{display:flex}.dfix .ax{flex:none;width:34px}
+.dscroll{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin}
+.dscroll svg{display:block;max-width:none}
+.dscroll:focus-visible{outline:2px solid var(--s-issue);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -894,47 +899,43 @@ function rr(x,y,w,h,r,up){ // bar with rounded data-end
   if(up)return `M${x},${y+h}V${y+r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h}Z`;
   return `M${x},${y}V${y+h-r}Q${x},${y+h} ${x+r},${y+h}H${x+w-r}Q${x+w},${y+h} ${x+w},${y+h-r}V${y}Z`;
 }
-function buckets(f,t){
-  const n=Math.round((toD(t)-toD(f))/DAY)+1;const weekly=n>92;const out=[];const idx=new Map();
-  for(let i=0;i<n;i++){const d=new Date(toD(f).getTime()+i*DAY);let key=iso(d),label=ddmm(key);
-    if(weekly){const wd=(d.getDay()+6)%7;const m=new Date(d.getTime()-wd*DAY);key=iso(m);label='Tuần '+ddmm(key);}
-    if(!idx.has(key)){idx.set(key,out.length);out.push({key,label,g:0,h:0,phiG:0,phiH:0});}
-  }
-  const keyOf=s=>{if(!weekly)return s;const d=toD(s);const wd=(d.getDay()+6)%7;return iso(new Date(d.getTime()-wd*DAY));};
-  return {out,idx,keyOf,weekly};
+function buckets(f,t){ // luon theo tung ngay
+  const n=Math.round((toD(t)-toD(f))/DAY)+1;const out=[];const idx=new Map();
+  for(let i=0;i<n;i++){const key=iso(new Date(toD(f).getTime()+i*DAY));idx.set(key,out.length);out.push({key,label:ddmm(key),g:0,h:0,phiG:0,phiH:0});}
+  return {out,idx};
 }
 
 /* ============ daily diverging bars ============ */
 function renderDaily(m){
   const el=$('chDaily');el.innerHTML='';
   const B=buckets(S.from,S.to);
-  m.g.forEach(r=>{const b=B.out[B.idx.get(B.keyOf(r.ngay))];if(b){b.g++;b.phiG+=r.phi;}});
-  m.h.forEach(c=>{const b=B.out[B.idx.get(B.keyOf(cancelDate(c)))];if(b){b.h++;b.phiH+=c.phiHuy;}});
-  $('lgWe').hidden=B.weekly;$('dailySub').textContent=(B.weekly?'Theo tuần · ':'')+'Đơn ghi nhận (trên trục) và đơn hủy theo ngày SĐBS (dưới trục)';
-  const W=el.clientWidth||600,H=300,ml=34,mr=8,mt=20,mb=B.weekly?40:52;
+  m.g.forEach(r=>{const b=B.out[B.idx.get(r.ngay)];if(b){b.g++;b.phiG+=r.phi;}});
+  m.h.forEach(c=>{const b=B.out[B.idx.get(cancelDate(c))];if(b){b.h++;b.phiH+=c.phiHuy;}});
+  const n=B.out.length,H=300,ml=34,mr=8,mt=20,mb=52,fit=el.clientWidth||600;
+  // moi cot toi thieu 20px; khong du cho thi bieu do keo ngang, truc so dung yen
+  const W=Math.max(fit,ml+mr+n*20),wide=W>fit;
+  $('dailySub').textContent='Đơn ghi nhận (trên trục) và đơn hủy theo ngày SĐBS (dưới trục)'+(wide?' · Kéo ngang để xem các ngày trước':'');
   const maxG=niceMax(Math.max(1,...B.out.map(b=>b.g))),maxH=Math.max(...B.out.map(b=>b.h));
   const unit=(H-mt-mb-(maxH>0?18:0))/(maxG+maxH);const hTop=unit*maxG;
   
   const y0=mt+hTop;
-  const n=B.out.length,bw=(W-ml-mr)/n,barW=Math.max(2,Math.min(26,bw*0.62));
-  let s=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Biểu đồ đơn ghi nhận và đơn hủy theo ${B.weekly?'tuần':'ngày'}">`;
+  const bw=(W-ml-mr)/n,barW=Math.max(2,Math.min(26,bw*0.62));
+  let ax=`<svg class="ax" viewBox="0 0 ${ml} ${H}" width="${ml}" height="${H}" aria-hidden="true">`;
+  let s=`<svg viewBox="${ml} 0 ${W-ml} ${H}" height="${H}" style="width:${W-ml}px" role="img" aria-label="Biểu đồ đơn ghi nhận và đơn hủy theo ngày">`;
   const WD=['CN','T2','T3','T4','T5','T6','T7'];
   const wdOf=k=>toD(k).getDay();
-  if(!B.weekly){
-    // weekend shading + Monday separators (drawn first, behind everything)
-    B.out.forEach((b,i)=>{const d=wdOf(b.key),x=ml+bw*i;
+  // weekend shading + Monday separators (drawn first, behind everything)
+  B.out.forEach((b,i)=>{const d=wdOf(b.key),x=ml+bw*i;
       if(d===0||d===6)s+=`<rect x="${x}" y="${mt-6}" width="${bw}" height="${H-mb-mt+6}" fill="var(--weekend)"/>`;
       if(d===1&&i>0)s+=`<line x1="${x}" x2="${x}" y1="${mt-6}" y2="${H-mb+4}" stroke="var(--ink-3)" stroke-opacity=".35" stroke-dasharray="2 3"/>`;});
-  }
-  const ticks=[4,5,2,1].find(t=>Number.isInteger(maxG/t))||4;for(let i=0;i<=ticks;i++){const v=maxG*i/ticks,y=y0-v*unit;s+=`<line class="gl" x1="${ml}" x2="${W-mr}" y1="${y}" y2="${y}"/><text x="${ml-6}" y="${y+4}" text-anchor="end">${fmt(v)}</text>`;}
-  if(maxH>0){s+=`<text x="${ml-6}" y="${y0+maxH*unit+4}" text-anchor="end">−${fmt(maxH)}</text>`;}
-  const every=Math.ceil(n/(W<500?6:12));let lastX=-1e9;
+  const ticks=[4,5,2,1].find(t=>Number.isInteger(maxG/t))||4;for(let i=0;i<=ticks;i++){const v=maxG*i/ticks,y=y0-v*unit;s+=`<line class="gl" x1="${ml}" x2="${W-mr}" y1="${y}" y2="${y}"/>`;ax+=`<text x="${ml-6}" y="${y+4}" text-anchor="end">${fmt(v)}</text>`;}
+  if(maxH>0){ax+=`<text x="${ml-6}" y="${y0+maxH*unit+4}" text-anchor="end">−${fmt(maxH)}</text>`;}
+  let lastX=-1e9;
   B.out.forEach((b,i)=>{
     const cx=ml+bw*i+bw/2,x=cx-barW/2;
     if(b.g)s+=`<path d="${rr(x,y0-b.g*unit,barW,b.g*unit-1,4,true)}" fill="${css('--s-issue')}"/>`;
     if(b.h)s+=`<path d="${rr(x,y0+1,barW,b.h*unit,4,false)}" fill="${css('--s-cancel')}"/>`;
-    if(B.weekly){if((i%every===0&&n-1-i>=every*0.6)||i===n-1)s+=`<text x="${cx}" y="${H-8}" text-anchor="middle">${ddmm(b.key)}</text>`;}
-    else{
+    {
       const d=wdOf(b.key),we=d===0||d===6;
       // weekday row: every column when wide enough, otherwise Mondays only
       if(bw>=17||d===1)s+=`<text x="${cx}" y="${H-mb+16}" text-anchor="middle" style="font-size:${bw>=22?10.5:9.5}px;${d===1?'fill:var(--ink);font-weight:700':we?'fill:var(--ink-2);font-weight:600':''}">${WD[d]}</text>`;
@@ -959,11 +960,12 @@ function renderDaily(m){
     if(b.g)s+=`<text x="${cx}" y="${y0-b.g*unit-5}" text-anchor="middle" style="fill:var(--ink);font-weight:600;font-size:${fs}px">${b.g}</text>`;
     if(b.h&&showAll)s+=`<text x="${cx}" y="${y0+b.h*unit+fs+3}" text-anchor="middle" style="fill:var(--s-cancel);font-weight:600;font-size:${fs}px">${b.h}</text>`;
   });
-  s+='</svg>';el.innerHTML=s;
+  el.innerHTML=`<div class="dfix">${ax}</svg><div class="dscroll"${wide?' tabindex="0" role="group" aria-label="Biểu đồ theo ngày, kéo ngang để xem"':''}>${s}</svg></div></div>`;
+  const sc=el.querySelector('.dscroll');sc.scrollLeft=sc.scrollWidth; // mo ra o ngay moi nhat
   el.querySelectorAll('rect[data-i]').forEach(r=>{
     const b=B.out[+r.dataset.i];
     const WDF=['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
-    const html=e=>showTip(e,`<div class="t">${B.weekly?'Tuần từ '+ddmmyyyy(b.key):WDF[toD(b.key).getDay()]+', '+ddmmyyyy(b.key)}</div>${tr(css('--s-issue'),'Ghi nhận',fmt(b.g))}${tr(css('--s-cancel'),'Hủy',fmt(b.h))}<hr>${tr('','Thực tế',fmt(b.g-b.h))}${tr('','Phí thực tế',fmt(b.phiG-b.phiH)+' đ')}`);
+    const html=e=>showTip(e,`<div class="t">${WDF[toD(b.key).getDay()]+', '+ddmmyyyy(b.key)}</div>${tr(css('--s-issue'),'Ghi nhận',fmt(b.g))}${tr(css('--s-cancel'),'Hủy',fmt(b.h))}<hr>${tr('','Thực tế',fmt(b.g-b.h))}${tr('','Phí thực tế',fmt(b.phiG-b.phiH)+' đ')}`);
     r.addEventListener('mouseenter',e=>{r.setAttribute('fill','rgba(127,140,160,.10)');html(e);});
     r.addEventListener('mousemove',moveTip);
     r.addEventListener('mouseleave',()=>{r.setAttribute('fill','transparent');hideTip();});

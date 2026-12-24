@@ -767,7 +767,7 @@ function storeMoves(){
   if(!VR0.length)return null;
   const ms=[...new Set(VR0.map(r=>r.ngay.slice(0,7)))].sort();
   const cnt=k=>VR0.filter(r=>r.ngay.startsWith(k)).length;
-  const good=ms.filter(k=>cnt(k)>=30);if(good.length<2)return null;
+  const tron=k=>{const[y,m]=k.split('-').map(Number);return vMax>=k+'-'+new Date(y,m,0).getDate();};const good=ms.filter(k=>cnt(k)>=30&&tron(k));if(good.length<2)return null;
   const B=good[good.length-1],A=good[good.length-2],o=new Map();
   VR.filter(r=>!r.loi).forEach(r=>{const k=r.ngay.slice(0,7);if(k!==A&&k!==B)return;const x=o.get(r.ch)||{c:r.ch,a:0,b:0};k===A?x.a++:x.b++;o.set(r.ch,x);});
   const all=[...o.values()];all.forEach(x=>x.d=x.b-x.a);

@@ -85,7 +85,7 @@ const $=s=>document.querySelector(s);
 const KEY='vst_mdm_pw';                        // mật khẩu đã nhớ của trang này
 const KEY_OCAR='ocar_mon_pw';                  // mật khẩu trang OCARCARE Monitor (cùng địa chỉ github.io): thử dùng chung
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-let TEXT='';
+let TEXT='', PW='', MADE='';
 
 function loadData(){                            // tải bản mới nhất, tránh bộ nhớ đệm
   return new Promise((ok,no)=>{ delete window.VST_MSG;
@@ -109,7 +109,7 @@ function toast(t){const e=$('#toast'); e.textContent=t; e.classList.add('on'); c
 function todayVN(){const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date()); return p;} // dd/mm/yyyy
 
 function show(D){
-  TEXT=D.noibo||'';
+  TEXT=D.noibo||''; MADE=D.tao_luc||'';
   $('#msg').textContent=TEXT;
   const st=$('#stt'), t=D.tao_luc||'', d=t?t.slice(8,10)+'/'+t.slice(5,7)+'/'+t.slice(0,4):'';
   if(d && d===todayVN()){st.className='pill ok'; st.textContent='Tin hôm nay '+d;}
@@ -120,7 +120,7 @@ function show(D){
 async function unlock(pw,remember,quiet){
   const btn=$('#gbtn'), err=$('#gerr'); btn.disabled=true; btn.textContent='Đang mở…'; err.textContent='';
   try{ const D=await decrypt(await loadData(),pw); if(remember) lsSet(pw);
-    show(D); $('#gate').hidden=true; $('#app').hidden=false; $('#bar').hidden=false; $('#logout').hidden=false; return true; }
+    PW=pw; show(D); $('#gate').hidden=true; $('#app').hidden=false; $('#bar').hidden=false; $('#logout').hidden=false; return true; }
   catch(e){ if(quiet && e.message==='badpw') return false;
     err.textContent=e.message==='badpw'?'Mật khẩu không đúng.':e.message==='nodata'?'Chưa tải được tin nhắn, kiểm tra mạng rồi thử lại.':'Trình duyệt không hỗ trợ. Hãy dùng Chrome hoặc Safari bản mới.';
     if(e.message==='badpw') lsSet(null); return false; }
@@ -143,6 +143,19 @@ $('#share').onclick=async()=>{
   }
   toast(await copyText()?'Máy không mở được bảng chia sẻ. Tin nhắn đã được chép, mở Zalo và dán vào nhóm.':'Không chép được, hãy giữ vào tin nhắn để chọn và sao chép.');
 };
+// Tự tải tin mới mỗi khi mở lại trang (từ nền, từ icon màn hình chính, quay lại tab), không phải bấm Tải lại
+let busy=false, lastTry=0;
+async function refresh(){
+  if(!PW || $('#app').hidden || busy || Date.now()-lastTry<3000) return;
+  busy=true; lastTry=Date.now();
+  try{ const D=await decrypt(await loadData(),PW), cu=MADE; show(D); if(D.tao_luc && D.tao_luc!==cu) toast('Đã cập nhật tin mới'); }
+  catch(e){ if(e.message==='badpw'){ lsSet(null); location.reload(); } }   // mật khẩu đã đổi: hỏi lại
+  finally{ busy=false; }
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') refresh(); });
+window.addEventListener('pageshow',e=>{ if(e.persisted) refresh(); });
+window.addEventListener('focus',refresh);
+setInterval(()=>{ if(document.visibilityState==='visible' && $('#stt').classList.contains('old')) refresh(); },120000); // tin cũ: 2 phút thử lại một lần
 (async function(){
   const s=lsGet(); if(s){ $('#rem').checked=true; unlock(s,true); return; }
   let o=null; try{o=localStorage.getItem(KEY_OCAR)}catch(e){}

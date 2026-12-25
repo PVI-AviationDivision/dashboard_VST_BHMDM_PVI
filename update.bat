@@ -32,10 +32,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\make-message.p
 echo.
 echo  [3/4] Trang gui Zalo mot cham (tin_nhan.html) - ma hoa tin nhan ...
 set "PY="
-where python >nul 2>nul && set "PY=python"
-if not defined PY where py >nul 2>nul && set "PY=py"
+if defined PYEXE if exist "%PYEXE%" set "PY="%PYEXE%""
+if not defined PY py -c "import sys" >nul 2>nul && set "PY=py"
+if not defined PY python -c "import sys" >nul 2>nul && set "PY=python"
 if defined PY (
   %PY% "%~dp0scripts\tin_nhan_web.py"
+  if errorlevel 1 echo  [CANH BAO] Trang Tin nhan khong cap nhat duoc.
 ) else (
   echo  [CANH BAO] Chua cai Python - bo qua trang Tin nhan.
 )
